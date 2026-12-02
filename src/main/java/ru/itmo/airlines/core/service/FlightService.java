@@ -17,7 +17,10 @@ import ru.itmo.airlines.core.exception.BadRequestException;
 import ru.itmo.airlines.core.exception.NotFoundException;
 import ru.itmo.airlines.core.mapper.FlightMapper;
 import ru.itmo.airlines.core.model.AccountOwnerType;
-import ru.itmo.airlines.core.model.CabinClass;
+import ru.itmo.airlines.core.api.model.CabinClass;
+import java.util.List;
+import ru.itmo.airlines.core.dto.SeatDto;
+import ru.itmo.airlines.core.mapper.SeatMapper;
 
 import java.math.BigDecimal;
 import java.util.UUID;
@@ -30,6 +33,7 @@ public class FlightService {
     private final RunRepository runRepository;
     private final SeatRepository seatRepository;
     private final FlightMapper flightMapper;
+    private final SeatMapper seatMapper;
 
     @Transactional
     public FlightDto createFlight(CreateFlightDto dto) {
@@ -63,7 +67,7 @@ public class FlightService {
     @Transactional(readOnly = true)
     public FlightDto getFlight(UUID flightId) {
         FlightEntity flightEntity = flightRepository.findById(flightId)
-            .orElseThrow(() -> NotFoundException.of("Flight", flightId));
+            .orElseThrow(() -> NotFoundException.of("Рейс", flightId));
         UUID runId = flightEntity.getRun().getId();
         AccountEntity account = accountRepository.findByRun_IdAndOwnerType(runId, AccountOwnerType.AIRLINE)
             .orElseThrow(() -> new IllegalStateException(
@@ -79,5 +83,26 @@ public class FlightService {
             seat.setSeatNumber(prefix + (i + 1));
             seatRepository.save(seat);
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<SeatDto> listFlightSeats(UUID flightId, CabinClass cabinClass) {
+        if (!flightRepository.existsById(flightId)) {
+            throw NotFoundException.of("Рейс", flightId);
+        }
+
+        List<SeatEntity> seats;
+
+        if (cabinClass == null) {
+            seats = seatRepository.findByFlight_Id(flightId);
+        } else {
+            seats = seatRepository.findByFlight_IdAndCabinClass(
+                flightId, cabinClass
+            );
+        }
+
+        return seats.stream()
+            .map(seatMapper::toDto)
+            .toList();
     }
 }

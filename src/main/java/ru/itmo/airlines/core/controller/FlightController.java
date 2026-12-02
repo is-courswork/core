@@ -7,6 +7,7 @@ import org.springframework.web.server.ResponseStatusException;
 import ru.itmo.airlines.core.api.FlightApi;
 import ru.itmo.airlines.core.api.model.*;
 import ru.itmo.airlines.core.mapper.FlightMapper;
+import ru.itmo.airlines.core.mapper.SeatMapper;
 import ru.itmo.airlines.core.service.FlightService;
 
 import java.util.List;
@@ -18,6 +19,7 @@ public class FlightController implements FlightApi {
 
     private final FlightService flightService;
     private final FlightMapper flightMapper;
+    private final SeatMapper seatMapper;
 
     @Override
     public FlightResponse createFlight(CreateFlightRequest request) {
@@ -29,10 +31,15 @@ public class FlightController implements FlightApi {
         return flightMapper.toResponse(flightService.getFlight(flightId));
     }
 
-    //эти три попзже
     @Override
-    public List<SeatResponse> listFlightSeats(UUID flightId, CabinClass cabinClass) {
-        return List.of();
+    public List<SeatResponse> listFlightSeats(
+        UUID flightId,
+        CabinClass cabinClass
+    ) {
+        return flightService.listFlightSeats(flightId, cabinClass)
+            .stream()
+            .map(seatMapper::toResponse)
+            .toList();
     }
 
     @Override

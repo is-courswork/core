@@ -20,6 +20,6 @@ public class AccountService {
 
     @Transactional(readOnly = true)
     public AccountDto getAccount(UUID id) {
-        return accountMapper.toDto(accountRepository.findById(id).orElseThrow(() -> NotFoundException.of("Account", id)));
+        return accountMapper.toDto(accountRepository.findById(id).orElseThrow(() -> NotFoundException.of("Счёт", id)));
     }
 }

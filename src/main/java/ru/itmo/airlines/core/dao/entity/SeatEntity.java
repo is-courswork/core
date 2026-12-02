@@ -7,8 +7,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.OnDelete;
 import org.hibernate.annotations.OnDeleteAction;
 import org.hibernate.type.SqlTypes;
-import ru.itmo.airlines.core.model.CabinClass;
-
+import ru.itmo.airlines.core.api.model.CabinClass;
 import java.util.UUID;
 
 @Entity

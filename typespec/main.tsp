@@ -6,6 +6,7 @@ import "./common/errors.tsp";
 import "./run/run.tsp";
 import "./airport/airport.tsp";
 import "./booking/flight.tsp";
+import "./run/settings.tsp";
 import "./booking/passenger.tsp";
 import "./booking/account.tsp";
 import "./booking/ticket.tsp";

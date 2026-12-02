@@ -14,6 +14,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import ru.itmo.airlines.core.api.model.ErrorResponse;
 import ru.itmo.airlines.core.api.model.FieldError;
+import ru.itmo.airlines.core.exception.ConflictException;
 import ru.itmo.airlines.core.exception.NotFoundException;
 import ru.itmo.airlines.core.exception.BadRequestException;
 
@@ -60,5 +61,11 @@ public class ApiExceptionHandler {
     public ErrorResponse handleUnexpected(Exception e) {
         log.error("Необработанная ошибка", e);
         return new ErrorResponse("INTERNAL_ERROR", "Внутренняя ошибка сервера");
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public ErrorResponse handleConflict(ConflictException e) {
+        return new ErrorResponse("CONFLICT", e.getMessage());
     }
 }
