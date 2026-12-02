@@ -6,6 +6,7 @@ tags:
   - name: Run
   - name: Airport
   - name: Flight
+  - name: RunSettings
   - name: Passenger
   - name: Account
   - name: Ticket
@@ -406,6 +407,85 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       tags:
         - Run
+  /run/{runId}/settings:
+    get:
+      operationId: getRunSettings
+      description: |-
+        Получить настройки.
+        404 — прогон не существует или настройки ещё не сохранены.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunSettingsResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - RunSettings
+    put:
+      operationId: putRunSettings
+      description: |-
+        Создать или полностью заменить настройки.
+        Разрешено только в статусе DRAFT, иначе 409.
+        201 — настройки созданы впервые, 200 — заменены.
+        400 — некорректные настройки, 404 — прогон не найден.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunSettingsResponse'
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunSettingsResponse'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - RunSettings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PutRunSettingsRequest'
   /ticket:
     post:
       operationId: purchaseTicket
@@ -597,6 +677,55 @@ components:
       enum:
         - ECONOMY
         - BUSINESS
+    CabinOverbookingSettings:
+      type: object
+      required:
+        - enabled
+      properties:
+        enabled:
+          type: boolean
+        extra_seats:
+          type: integer
+          format: int32
+          minimum: 0
+          description: Дополнительные билеты сверх вместимости. Обязательно при enabled = true.
+        compensation:
+          type: number
+          format: decimal
+          minimum: 0
+          description: Компенсация в рублях. Обязательно при enabled = true.
+    CabinPricingSettings:
+      type: object
+      required:
+        - base_price
+        - dynamic_enabled
+      properties:
+        base_price:
+          type: number
+          format: decimal
+          minimum: 0
+        dynamic_enabled:
+          type: boolean
+        min_price:
+          type: number
+          format: decimal
+          minimum: 0
+          description: Обязательно при dynamic_enabled = true.
+        max_price:
+          type: number
+          format: decimal
+          minimum: 0
+          description: Обязательно при dynamic_enabled = true.
+        load_weight:
+          type: number
+          format: decimal
+          minimum: 0
+          description: Обязательно при dynamic_enabled = true.
+        time_weight:
+          type: number
+          format: decimal
+          minimum: 0
+          description: Обязательно при dynamic_enabled = true.
     CheckInRequest:
       type: object
       required:
@@ -616,6 +745,18 @@ components:
           type: integer
           format: int32
           description: Сколько билетов переведено из PURCHASED в NO_SHOW.
+    CostsSettings:
+      type: object
+      required:
+        - fixed_flight_cost
+        - per_passenger_cost
+      properties:
+        fixed_flight_cost:
+          type: number
+          format: decimal
+          minimum: 0
+        per_passenger_cost:
+          $ref: '#/components/schemas/PerPassengerCosts'
     CreateFlightRequest:
       type: object
       required:
@@ -705,6 +846,27 @@ components:
           allOf:
             - $ref: '#/components/schemas/uuid'
           description: Счёт авиакомпании, созданный вместе с рейсом.
+    FlightSettings:
+      type: object
+      required:
+        - departure_airport
+        - arrival_airport
+        - seats
+      properties:
+        departure_airport:
+          $ref: '#/components/schemas/iataCode'
+        arrival_airport:
+          $ref: '#/components/schemas/iataCode'
+        seats:
+          $ref: '#/components/schemas/SeatsSettings'
+    OverbookingSettings:
+      type: object
+      properties:
+        ECONOMY:
+          $ref: '#/components/schemas/CabinOverbookingSettings'
+        BUSINESS:
+          $ref: '#/components/schemas/CabinOverbookingSettings'
+      description: Ключ класса обязателен при наличии мест и отсутствует при их отсутствии.
     PassengerResponse:
       type: object
       required:
@@ -721,6 +883,26 @@ components:
           type: string
         accountId:
           $ref: '#/components/schemas/uuid'
+    PerPassengerCosts:
+      type: object
+      properties:
+        ECONOMY:
+          type: number
+          format: decimal
+          minimum: 0
+        BUSINESS:
+          type: number
+          format: decimal
+          minimum: 0
+      description: Расходы в рублях на одного перевезённого пассажира каждого класса с местами.
+    PricingSettings:
+      type: object
+      properties:
+        ECONOMY:
+          $ref: '#/components/schemas/CabinPricingSettings'
+        BUSINESS:
+          $ref: '#/components/schemas/CabinPricingSettings'
+      description: Ключ класса обязателен при наличии мест и отсутствует при их отсутствии.
     PurchaseTicketRequest:
       type: object
       required:
@@ -745,6 +927,29 @@ components:
           type: string
           format: date-time
           description: Время покупки в виртуальном времени прогона.
+    PutRunSettingsRequest:
+      type: object
+      required:
+        - simulation
+        - timing
+        - flight
+        - pricing
+        - overbooking
+        - costs
+      properties:
+        simulation:
+          $ref: '#/components/schemas/SimulationSettings'
+        timing:
+          $ref: '#/components/schemas/TimingSettings'
+        flight:
+          $ref: '#/components/schemas/FlightSettings'
+        pricing:
+          $ref: '#/components/schemas/PricingSettings'
+        overbooking:
+          $ref: '#/components/schemas/OverbookingSettings'
+        costs:
+          $ref: '#/components/schemas/CostsSettings'
+      description: Полный набор настроек. PUT заменяет все шесть групп целиком.
     RunResponse:
       type: object
       required:
@@ -770,6 +975,31 @@ components:
         finishedAt:
           type: string
           format: date-time
+    RunSettingsResponse:
+      type: object
+      required:
+        - runId
+        - simulation
+        - timing
+        - flight
+        - pricing
+        - overbooking
+        - costs
+      properties:
+        runId:
+          $ref: '#/components/schemas/uuid'
+        simulation:
+          $ref: '#/components/schemas/SimulationSettings'
+        timing:
+          $ref: '#/components/schemas/TimingSettings'
+        flight:
+          $ref: '#/components/schemas/FlightSettings'
+        pricing:
+          $ref: '#/components/schemas/PricingSettings'
+        overbooking:
+          $ref: '#/components/schemas/OverbookingSettings'
+        costs:
+          $ref: '#/components/schemas/CostsSettings'
     RunStatus:
       type: string
       enum:
@@ -796,6 +1026,35 @@ components:
           description: Номер места, уникален в пределах рейса, например 14C.
         cabinClass:
           $ref: '#/components/schemas/CabinClass'
+    SeatsSettings:
+      type: object
+      required:
+        - ECONOMY
+        - BUSINESS
+      properties:
+        ECONOMY:
+          type: integer
+          format: int32
+          minimum: 0
+        BUSINESS:
+          type: integer
+          format: int32
+          minimum: 0
+    SimulationSettings:
+      type: object
+      required:
+        - seed
+        - demand_multiplier
+      properties:
+        seed:
+          type: integer
+          format: int64
+          description: Зерно генератора случайных чисел.
+        demand_multiplier:
+          type: number
+          format: decimal
+          minimum: 0
+          description: Множитель спроса; обычное значение — 1.
     TicketResponse:
       type: object
       required:
@@ -837,6 +1096,38 @@ components:
         - CHECKED_IN
         - NO_SHOW
         - DENIED_BOARDING
+    TimingSettings:
+      type: object
+      required:
+        - sales_start
+        - departure
+        - check_in_start
+        - check_in_end
+        - refund_end
+      properties:
+        sales_start:
+          type: string
+          format: date-time
+          description: Начало продаж, дата и время в UTC.
+        departure:
+          type: string
+          format: date-time
+          description: Вылет, дата и время в UTC.
+        check_in_start:
+          type: integer
+          format: int32
+          minimum: 0
+          description: За сколько минут до вылета начинается регистрация.
+        check_in_end:
+          type: integer
+          format: int32
+          minimum: 0
+          description: За сколько минут до вылета заканчивается регистрация.
+        refund_end:
+          type: integer
+          format: int32
+          minimum: 0
+          description: За сколько минут до вылета прекращаются возвраты.
     UpdateRunRequest:
       type: object
       properties:

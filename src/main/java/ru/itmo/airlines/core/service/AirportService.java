@@ -15,7 +15,7 @@ public class AirportService {
 
     public AirportEntity getAirportByIataCode(String iataCode) {
         return airportRepository.findById(iataCode)
-            .orElseThrow(() -> new NotFoundException("Airport not found"));
+            .orElseThrow(() -> new NotFoundException("Аэропорт не найден"));
     }
 
     public AirportEntity saveAirport(AirportEntity airport) {
