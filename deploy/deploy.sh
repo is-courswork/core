@@ -54,8 +54,9 @@ compose "$release" pull
 compose "$release" up -d --remove-orphans --wait --wait-timeout 240
 healthy=false
 for attempt in $(seq 1 60); do
+    # Keep the SSH-provided script on stdin for bash to read.
     if compose "$release" exec -T caddy wget -q -O - \
-       http://core:8080/api/core/actuator/health | grep -q '"status":"UP"'; then
+       http://core:8080/api/core/actuator/health </dev/null | grep -q '"status":"UP"'; then
         healthy=true
         break
     fi
