@@ -59,6 +59,8 @@ public class RunService {
 
     @Transactional
     public void delete(UUID id) {
+        // TODO: до включения команд симулятора брать ту же блокировку Run, что и при старте.
+        // Удаление активного RUNNING/PAUSED должно возвращать 409, неизвестного прогона — 404.
         runRepository.delete(findEntity(id));
     }
 

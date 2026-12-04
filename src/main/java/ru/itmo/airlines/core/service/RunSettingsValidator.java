@@ -9,6 +9,7 @@ import ru.itmo.airlines.core.dto.PutRunSettingsDto;
 import ru.itmo.airlines.core.exception.BadRequestException;
 
 import java.math.BigDecimal;
+import java.time.Duration;
 
 @Component
 @RequiredArgsConstructor
@@ -19,12 +20,19 @@ public class RunSettingsValidator {
     public void validate(PutRunSettingsDto dto) {
         var timing = dto.timing();
 
-        if (!timing.getSalesStart().isBefore(timing.getDeparture())) {
-            throw new BadRequestException("Начало продаж должно быть раньше вылета");
-        }
-
         if (timing.getCheckInStart() <= timing.getCheckInEnd()) {
             throw new BadRequestException("Регистрация должна открываться раньше, чем закрывается: " + "check_in_start должен быть больше check_in_end");
+        }
+
+        var timeUntilDeparture = Duration.between(timing.getSalesStart(), timing.getDeparture());
+        if (timeUntilDeparture.compareTo(Duration.ofMinutes(timing.getCheckInStart())) <= 0) {
+            throw new BadRequestException("Начало продаж должно быть раньше открытия регистрации");
+        }
+        if (timing.getRefundEnd() < timing.getCheckInEnd()) {
+            throw new BadRequestException("Возвраты должны закончиться не позднее закрытия регистрации");
+        }
+        if (timeUntilDeparture.compareTo(Duration.ofMinutes(timing.getRefundEnd())) < 0) {
+            throw new BadRequestException("Возвраты не могут закончиться раньше начала продаж");
         }
 
         var flight = dto.flight();

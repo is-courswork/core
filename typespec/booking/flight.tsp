@@ -44,14 +44,45 @@ model SeatResponse {
   cabinClass: CabinClass;
 }
 
-model CloseCheckInResponse {
-  /** Сколько билетов переведено из PURCHASED в NO_SHOW. */
-  noShows: int32;
+model FlightPurchaseRequest {
+  @minLength(1)
+  @maxLength(160)
+  fullName: string;
+
+  cabinClass: CabinClass;
+
+  @minValue(0)
+  price: decimal;
+
+  /** Факт покупки в виртуальном времени. */
+  purchasedAt: utcDateTime;
+}
+
+model FlightPurchaseResponse {
+  ticketId: uuid;
 }
 
 @route("/flight")
 @tag("Flight")
 interface Flight {
+  /** Атомарно создаёт пассажира со счётом, продаёт билет и переводит цену. Повтор с тем же ключом возвращает тот же ticketId. */
+  @post
+  @route("/{flightId}/purchase")
+  @operationId("purchaseFlightTicket")
+  purchase(
+    @path flightId: uuid,
+    @header("Idempotency-Key") idempotencyKey: CommandKey,
+    @body request: FlightPurchaseRequest,
+  ):
+    | {
+        @statusCode _: 201;
+        @body body: FlightPurchaseResponse;
+      }
+    | BadRequestError
+    | NotFoundError
+    | ConflictError
+    | NotImplementedError;
+
   /** Создаёт рейс прогона. Места и счёт авиакомпании создаются автоматически. */
   @post
   @operationId("createFlight")
@@ -81,11 +112,17 @@ interface Flight {
     @path flightId: uuid,
     @query cabinClass?: CabinClass,
     @query status?: TicketStatus,
-  ): TicketResponse[] | NotFoundError;
+  ): TicketResponse[] | NotFoundError | NotImplementedError;
 
   /** Закрывает регистрацию: все билеты рейса в статусе PURCHASED переходят в NO_SHOW, деньги не возвращаются. */
   @post
   @route("/{flightId}/close-check-in")
   @operationId("closeFlightCheckIn")
-  closeCheckIn(@path flightId: uuid): CloseCheckInResponse | NotFoundError;
+  closeCheckIn(@path flightId: uuid):
+    | {
+        @statusCode _: 204;
+      }
+    | NotFoundError
+    | ConflictError
+    | NotImplementedError;
 }

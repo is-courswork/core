@@ -60,10 +60,12 @@ interface Run {
 
   @post
   @operationId("createRun")
-  create(@body request: CreateRunRequest): {
-    @statusCode _: 201;
-    @body body: RunResponse;
-  } | BadRequestError;
+  create(@body request: CreateRunRequest):
+    | {
+        @statusCode _: 201;
+        @body body: RunResponse;
+      }
+    | BadRequestError;
 
   @get
   @operationId("getRun")
@@ -71,9 +73,17 @@ interface Run {
 
   @patch
   @operationId("updateRun")
-  update(@path runId: uuid, @body request: UpdateRunRequest): RunResponse | BadRequestError | NotFoundError;
+  update(@path runId: uuid, @body request: UpdateRunRequest):
+    | RunResponse
+    | BadRequestError
+    | NotFoundError;
 
   @delete
   @operationId("deleteRun")
-  delete(@path runId: uuid): { @statusCode _: 204; } | NotFoundError;
+  delete(@path runId: uuid):
+    | {
+        @statusCode _: 204;
+      }
+    | NotFoundError
+    | ConflictError;
 }

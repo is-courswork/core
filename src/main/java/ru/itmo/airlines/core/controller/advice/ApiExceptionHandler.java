@@ -17,10 +17,17 @@ import ru.itmo.airlines.core.api.model.FieldError;
 import ru.itmo.airlines.core.exception.ConflictException;
 import ru.itmo.airlines.core.exception.NotFoundException;
 import ru.itmo.airlines.core.exception.BadRequestException;
+import ru.itmo.airlines.core.exception.OperationNotImplementedException;
 
 @Slf4j
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+    @ExceptionHandler(OperationNotImplementedException.class)
+    @ResponseStatus(HttpStatus.NOT_IMPLEMENTED)
+    public ErrorResponse handleNotImplemented(OperationNotImplementedException e) {
+        return new ErrorResponse("NOT_IMPLEMENTED", e.getMessage());
+    }
 
     @ExceptionHandler(BadRequestException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
