@@ -13,7 +13,8 @@ model CreatePassengerRequest {
   runId: uuid;
 
   @minLength(1)
-  @maxLength(255)
+  @maxLength(160)
+  @pattern("[\\s\\S]*\\S[\\s\\S]*")
   fullName: string;
 }
 
@@ -36,13 +37,9 @@ interface Passenger {
         @body body: PassengerResponse;
       }
     | BadRequestError
-    | NotFoundError
-    | NotImplementedError;
+    | NotFoundError;
 
   @get
   @operationId("getPassenger")
-  get(@path passengerId: uuid):
-    | PassengerResponse
-    | NotFoundError
-    | NotImplementedError;
+  get(@path passengerId: uuid): PassengerResponse | NotFoundError;
 }

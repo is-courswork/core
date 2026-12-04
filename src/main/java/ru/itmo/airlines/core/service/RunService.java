@@ -17,6 +17,7 @@ import ru.itmo.airlines.core.exception.NotFoundException;
 import ru.itmo.airlines.core.mapper.RunMapper;
 import ru.itmo.airlines.core.model.RunStatus;
 import ru.itmo.airlines.core.util.TimeProvider;
+import ru.itmo.airlines.core.exception.ConflictException;
 
 @Service
 @RequiredArgsConstructor
@@ -47,7 +48,8 @@ public class RunService {
 
     @Transactional
     public RunDto update(UUID id, UpdateRunDto dto) {
-        RunEntity entity = findEntity(id);
+        RunEntity entity = runRepository.findByIdForUpdate(id)
+            .orElseThrow(() -> NotFoundException.of("Прогон", id));
         if (dto.name() != null) {
             entity.setName(dto.name());
         }
@@ -59,9 +61,13 @@ public class RunService {
 
     @Transactional
     public void delete(UUID id) {
-        // TODO: до включения команд симулятора брать ту же блокировку Run, что и при старте.
-        // Удаление активного RUNNING/PAUSED должно возвращать 409, неизвестного прогона — 404.
-        runRepository.delete(findEntity(id));
+        RunEntity run = runRepository
+            .findByIdForUpdate(id)
+            .orElseThrow(() -> NotFoundException.of("Прогон", id));
+        if (run.getStatus() == RunStatus.RUNNING || run.getStatus() == RunStatus.PAUSED) {
+            throw new ConflictException("Нельзя удалить активный прогон. Сначала отмените его");
+        }
+        runRepository.delete(run);
     }
 
     private RunEntity findEntity(UUID id) {

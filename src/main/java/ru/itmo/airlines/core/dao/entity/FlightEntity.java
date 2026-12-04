@@ -27,4 +27,7 @@ public class FlightEntity {
     @Column(name = "business_seats", nullable = false)
     @Min(value = 0)
     private int businessSeats;
+
+    @Column(name = "check_in_closed", nullable = false)
+    private boolean checkInClosed;
 }

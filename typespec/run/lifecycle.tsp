@@ -29,8 +29,7 @@ interface RunLifecycle {
     | StartRunResponse
     | BadRequestError
     | NotFoundError
-    | ConflictError
-    | NotImplementedError;
+    | ConflictError;
 
   /** Фиксирует RUNNING → PAUSED. Повтор команды возвращает её прежний результат, в том числе после последующего resume. */
   @post
@@ -45,8 +44,7 @@ interface RunLifecycle {
       }
     | BadRequestError
     | NotFoundError
-    | ConflictError
-    | NotImplementedError;
+    | ConflictError;
 
   /** Фиксирует PAUSED → RUNNING для существующего исполнителя. */
   @post
@@ -61,8 +59,7 @@ interface RunLifecycle {
       }
     | BadRequestError
     | NotFoundError
-    | ConflictError
-    | NotImplementedError;
+    | ConflictError;
 
   /** Завершает RUNNING или PAUSED статусом CANCELLED без отчёта. */
   @post
@@ -77,8 +74,7 @@ interface RunLifecycle {
       }
     | BadRequestError
     | NotFoundError
-    | ConflictError
-    | NotImplementedError;
+    | ConflictError;
 
   /** Фиксирует FAILED и причину сбоя активного прогона, включая потерю исполнителя. */
   @post
@@ -94,10 +90,9 @@ interface RunLifecycle {
       }
     | BadRequestError
     | NotFoundError
-    | ConflictError
-    | NotImplementedError;
+    | ConflictError;
 
-  /** Атомарно фиксирует отчёт и FINISHED при вылете. Повтор для FINISHED подтверждает то же завершение. */
+  /** Закрывает регистрацию, сохраняет итоговый отчёт и переводит RUNNING в FINISHED одной транзакцией. Повтор для FINISHED подтверждает то же завершение. */
   @post
   @route("/finish")
   @operationId("finishRun")
@@ -106,6 +101,5 @@ interface RunLifecycle {
         @statusCode _: 204;
       }
     | NotFoundError
-    | ConflictError
-    | NotImplementedError;
+    | ConflictError;
 }
