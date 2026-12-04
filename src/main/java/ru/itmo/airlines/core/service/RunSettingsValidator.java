@@ -77,8 +77,15 @@ public class RunSettingsValidator {
             }
         }
 
-        if (Boolean.TRUE.equals(overbooking.getEnabled()) && (overbooking.getExtraSeats() == null || overbooking.getCompensation() == null)) {
-            throw new BadRequestException("Для овербукинга класса " + cabin + " нужны extra_seats и compensation");
+        if (Boolean.TRUE.equals(overbooking.getEnabled())) {
+            var compensation = overbooking.getCompensation();
+            if (overbooking.getExtraSeats() == null || compensation == null) {
+                throw new BadRequestException("Для овербукинга класса " + cabin + " нужны extra_seats и compensation");
+            }
+            if (compensation.stripTrailingZeros().scale() > 2) {
+                throw new BadRequestException("Компенсация за овербукинг в классе " + cabin
+                    + " должна быть указана с точностью до копейки");
+            }
         }
     }
 }
