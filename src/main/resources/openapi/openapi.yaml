@@ -4,6 +4,7 @@ info:
   version: 0.1.0
 tags:
   - name: Run
+  - name: RunLifecycle
   - name: Airport
   - name: Flight
   - name: RunSettings
@@ -148,20 +149,82 @@ paths:
           schema:
             $ref: '#/components/schemas/uuid'
       responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/CloseCheckInResponse'
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
         '404':
           description: The server cannot find the requested resource.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - Flight
+  /flight/{flightId}/purchase:
+    post:
+      operationId: purchaseFlightTicket
+      description: Атомарно создаёт пассажира со счётом, продаёт билет и переводит цену. Повтор с тем же ключом возвращает тот же ticketId.
+      parameters:
+        - name: flightId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/CommandKey'
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FlightPurchaseResponse'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - Flight
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FlightPurchaseRequest'
   /flight/{flightId}/seat:
     get:
       operationId: listFlightSeats
@@ -230,6 +293,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - Flight
   /passenger:
@@ -252,6 +321,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
           content:
             application/json:
               schema:
@@ -282,6 +357,12 @@ paths:
                 $ref: '#/components/schemas/PassengerResponse'
         '404':
           description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
           content:
             application/json:
               schema:
@@ -405,8 +486,229 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - Run
+  /run/{runId}/cancel:
+    post:
+      operationId: cancelRun
+      description: Завершает RUNNING или PAUSED статусом CANCELLED без отчёта.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/CommandKey'
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - RunLifecycle
+  /run/{runId}/fail:
+    post:
+      operationId: failRun
+      description: Фиксирует FAILED и причину сбоя активного прогона, включая потерю исполнителя.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/CommandKey'
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - RunLifecycle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FailRunRequest'
+  /run/{runId}/finish:
+    post:
+      operationId: finishRun
+      description: Атомарно фиксирует отчёт и FINISHED при вылете. Повтор для FINISHED подтверждает то же завершение.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - RunLifecycle
+  /run/{runId}/pause:
+    post:
+      operationId: pauseRun
+      description: Фиксирует RUNNING → PAUSED. Повтор команды возвращает её прежний результат, в том числе после последующего resume.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/CommandKey'
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - RunLifecycle
+  /run/{runId}/resume:
+    post:
+      operationId: resumeRun
+      description: Фиксирует PAUSED → RUNNING для существующего исполнителя.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+        - name: Idempotency-Key
+          in: header
+          required: true
+          schema:
+            $ref: '#/components/schemas/CommandKey'
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - RunLifecycle
   /run/{runId}/settings:
     get:
       operationId: getRunSettings
@@ -486,6 +788,49 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PutRunSettingsRequest'
+  /run/{runId}/start:
+    post:
+      operationId: startRun
+      description: Под блокировкой Run валидирует DRAFT и настройки, создаёт рейс, кресла и счёт, фиксирует RUNNING. Повтор подтверждённого запуска возвращает исходные идентификаторы.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StartRunResponse'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - RunLifecycle
   /ticket:
     post:
       operationId: purchaseTicket
@@ -506,6 +851,18 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
           content:
             application/json:
               schema:
@@ -540,6 +897,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - Ticket
   /ticket/{ticketId}/check-in:
@@ -561,13 +924,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TicketResponse'
-        '400':
-          description: The server could not understand the request due to invalid syntax.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
+                $ref: '#/components/schemas/CheckInResponse'
         '404':
           description: The server cannot find the requested resource.
           content:
@@ -580,14 +937,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - Ticket
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/CheckInRequest'
   /ticket/{ticketId}/refund:
     post:
       operationId: refundTicket
@@ -599,12 +956,8 @@ paths:
           schema:
             $ref: '#/components/schemas/uuid'
       responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/TicketResponse'
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
         '404':
           description: The server cannot find the requested resource.
           content:
@@ -613,6 +966,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '501':
+          description: Операция объявлена в контракте и ожидает реализации.
           content:
             application/json:
               schema:
@@ -726,25 +1085,26 @@ components:
           format: decimal
           minimum: 0
           description: Обязательно при dynamic_enabled = true.
-    CheckInRequest:
+    CheckInResponse:
       type: object
       required:
-        - compensation
+        - status
       properties:
-        compensation:
-          type: number
-          format: decimal
-          minimum: 0
-          description: Компенсация в рублях, которая выплачивается при отказе в посадке.
-    CloseCheckInResponse:
-      type: object
-      required:
-        - noShows
-      properties:
-        noShows:
-          type: integer
-          format: int32
-          description: Сколько билетов переведено из PURCHASED в NO_SHOW.
+        status:
+          $ref: '#/components/schemas/CheckInStatus'
+        seatId:
+          allOf:
+            - $ref: '#/components/schemas/uuid'
+          description: Обязательно при CHECKED_IN, отсутствует при DENIED_BOARDING.
+    CheckInStatus:
+      type: string
+      enum:
+        - CHECKED_IN
+        - DENIED_BOARDING
+    CommandKey:
+      type: string
+      minLength: 1
+      description: Уникален для команды. При сетевом повторе клиент сохраняет ключ и параметры.
     CostsSettings:
       type: object
       required:
@@ -813,6 +1173,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FieldError'
+    FailRunRequest:
+      type: object
+      required:
+        - reason
+      properties:
+        reason:
+          type: string
+          minLength: 1
     FieldError:
       type: object
       required:
@@ -823,6 +1191,35 @@ components:
           type: string
         message:
           type: string
+    FlightPurchaseRequest:
+      type: object
+      required:
+        - fullName
+        - cabinClass
+        - price
+        - purchasedAt
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 160
+        cabinClass:
+          $ref: '#/components/schemas/CabinClass'
+        price:
+          type: number
+          format: decimal
+          minimum: 0
+        purchasedAt:
+          type: string
+          format: date-time
+          description: Факт покупки в виртуальном времени.
+    FlightPurchaseResponse:
+      type: object
+      required:
+        - ticketId
+      properties:
+        ticketId:
+          $ref: '#/components/schemas/uuid'
     FlightResponse:
       type: object
       required:
@@ -1055,6 +1452,16 @@ components:
           format: decimal
           minimum: 0
           description: Множитель спроса; обычное значение — 1.
+    StartRunResponse:
+      type: object
+      required:
+        - flightId
+        - airlineAccountId
+      properties:
+        flightId:
+          $ref: '#/components/schemas/uuid'
+        airlineAccountId:
+          $ref: '#/components/schemas/uuid'
     TicketResponse:
       type: object
       required:

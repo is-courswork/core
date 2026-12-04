@@ -34,3 +34,10 @@ model ConflictError {
   @statusCode _: 409;
   @body body: ErrorResponse;
 }
+
+/** Операция объявлена в контракте и ожидает реализации. */
+@error
+model NotImplementedError {
+  @statusCode _: 501;
+  @body body: ErrorResponse;
+}

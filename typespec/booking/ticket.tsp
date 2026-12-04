@@ -31,10 +31,16 @@ model PurchaseTicketRequest {
   purchasedAt: utcDateTime;
 }
 
-model CheckInRequest {
-  /** Компенсация в рублях, которая выплачивается при отказе в посадке. */
-  @minValue(0)
-  compensation: decimal;
+enum CheckInStatus {
+  CHECKED_IN,
+  DENIED_BOARDING,
+}
+
+model CheckInResponse {
+  status: CheckInStatus;
+
+  /** Обязательно при CHECKED_IN, отсутствует при DENIED_BOARDING. */
+  seatId?: uuid;
 }
 
 model TicketResponse {
@@ -64,17 +70,28 @@ interface Ticket {
         @body body: TicketResponse;
       }
     | BadRequestError
-    | NotFoundError;
+    | NotFoundError
+    | ConflictError
+    | NotImplementedError;
 
   @get
   @operationId("getTicket")
-  get(@path ticketId: uuid): TicketResponse | NotFoundError;
+  get(@path ticketId: uuid):
+    | TicketResponse
+    | NotFoundError
+    | NotImplementedError;
 
   /** Возврат билета: цена переводится со счёта авиакомпании на счёт пассажира, билет переходит в REFUNDED. */
   @post
   @route("/{ticketId}/refund")
   @operationId("refundTicket")
-  refund(@path ticketId: uuid): TicketResponse | NotFoundError | ConflictError;
+  refund(@path ticketId: uuid):
+    | {
+        @statusCode _: 204;
+      }
+    | NotFoundError
+    | ConflictError
+    | NotImplementedError;
 
   /**
    * Регистрация на рейс. Если в классе билета есть свободное место — оно назначается, билет переходит в CHECKED_IN.
@@ -84,9 +101,9 @@ interface Ticket {
   @post
   @route("/{ticketId}/check-in")
   @operationId("checkInTicket")
-  checkIn(@path ticketId: uuid, @body request: CheckInRequest):
-    | TicketResponse
-    | BadRequestError
+  checkIn(@path ticketId: uuid):
+    | CheckInResponse
+    | NotImplementedError
     | NotFoundError
     | ConflictError;
 }
