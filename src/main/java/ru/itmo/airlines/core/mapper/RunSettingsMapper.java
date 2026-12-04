@@ -14,6 +14,8 @@ public interface RunSettingsMapper {
 
     PutRunSettingsDto toDto(PutRunSettingsRequest request);
 
+    PutRunSettingsDto toPutDto(RunSettingsEntity entity);
+
     RunSettingsDto toDto(RunSettingsEntity entity);
 
     RunSettingsResponse toResponse(RunSettingsDto dto);

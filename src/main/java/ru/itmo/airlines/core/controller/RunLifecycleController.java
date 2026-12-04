@@ -8,20 +8,23 @@ import ru.itmo.airlines.core.api.RunLifecycleApi;
 import ru.itmo.airlines.core.api.model.FailRunRequest;
 import ru.itmo.airlines.core.api.model.StartRunResponse;
 import ru.itmo.airlines.core.exception.OperationNotImplementedException;
+import lombok.RequiredArgsConstructor;
+import ru.itmo.airlines.core.service.RunLifecycleService;
 
 @RestController
+@RequiredArgsConstructor
 public class RunLifecycleController implements RunLifecycleApi {
+
+    private final RunLifecycleService runLifecycleService;
 
     @Override
     public StartRunResponse startRun(UUID runId) {
-        // TODO: В одной транзакции взять Run через findByIdForUpdate, как при сохранении настроек (404 при отсутствии).
-        // Для повтора начатого запуска вернуть прежние flightId и airlineAccountId; терминальный статус — 409.
-        // Для DRAFT загрузить полный RunSettings и повторить его бизнес-валидацию, включая границы времени (400).
-        // Создать по настройкам один Flight, места обоих классов и счёт AIRLINE с нулевым балансом.
-        // Использовать существующую логику FlightService в той же транзакции; гарантировать уникальность рейса на Run.
-        // Установить startedAt и RUNNING. При ошибке откатить весь старт. После commit вернуть оба ID (200).
-        // Виртуальные часы, очередь и генератор случайных чисел инициализирует вызывающий симулятор.
-        throw new OperationNotImplementedException("startRun");
+        var result = runLifecycleService.start(runId);
+
+        return new StartRunResponse(
+            result.flightId(),
+            result.airlineAccountId()
+        );
     }
 
     @Override

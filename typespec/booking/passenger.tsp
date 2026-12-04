@@ -13,7 +13,8 @@ model CreatePassengerRequest {
   runId: uuid;
 
   @minLength(1)
-  @maxLength(255)
+  @maxLength(160)
+  @pattern("[\\s\\S]*\\S[\\s\\S]*")
   fullName: string;
 }
 

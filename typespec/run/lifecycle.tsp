@@ -29,8 +29,7 @@ interface RunLifecycle {
     | StartRunResponse
     | BadRequestError
     | NotFoundError
-    | ConflictError
-    | NotImplementedError;
+    | ConflictError;
 
   /** Фиксирует RUNNING → PAUSED. Повтор команды возвращает её прежний результат, в том числе после последующего resume. */
   @post

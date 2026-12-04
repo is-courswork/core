@@ -823,12 +823,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - RunLifecycle
   /ticket:
@@ -1145,7 +1139,8 @@ components:
         fullName:
           type: string
           minLength: 1
-          maxLength: 255
+          maxLength: 160
+          pattern: '[\s\S]*\S[\s\S]*'
     CreateRunRequest:
       type: object
       required:
