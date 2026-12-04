@@ -5,9 +5,10 @@ info:
 tags:
   - name: Run
   - name: RunLifecycle
+  - name: RunReport
+  - name: RunSettings
   - name: Airport
   - name: Flight
-  - name: RunSettings
   - name: Passenger
   - name: Account
   - name: Ticket
@@ -502,6 +503,37 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       tags:
         - RunLifecycle
+  /run/{runId}/clone:
+    post:
+      operationId: cloneRun
+      description: Copies the source configuration into a new draft in one transaction.
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - Run
   /run/{runId}/fail:
     post:
       operationId: failRun
@@ -559,6 +591,12 @@ paths:
       responses:
         '204':
           description: 'There is no content to send for this request, but the headers may be useful. '
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: The server cannot find the requested resource.
           content:
@@ -573,6 +611,12 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       tags:
         - RunLifecycle
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RunAnalytics'
   /run/{runId}/pause:
     post:
       operationId: pauseRun
@@ -611,6 +655,30 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
       tags:
         - RunLifecycle
+  /run/{runId}/report:
+    get:
+      operationId: getRunReport
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/uuid'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunReportResponse'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+      tags:
+        - RunReport
   /run/{runId}/resume:
     post:
       operationId: resumeRun
@@ -947,11 +1015,43 @@ components:
         timezone:
           type: string
           description: Часовой пояс в формате IANA, например Europe/Moscow.
+    BuyerSegment:
+      type: string
+      enum:
+        - LEISURE
+        - BUSINESS
     CabinClass:
       type: string
       enum:
         - ECONOMY
         - BUSINESS
+    CabinHistory:
+      type: object
+      required:
+        - cabinClass
+        - peakActive
+        - prices
+        - sales
+      properties:
+        cabinClass:
+          $ref: '#/components/schemas/CabinClass'
+        peakActive:
+          type: integer
+          format: int32
+          minimum: 0
+        limitReachedAt:
+          type: string
+          format: date-time
+        prices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportPoint'
+          maxItems: 30002
+        sales:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportPoint'
+          maxItems: 10002
     CabinOverbookingSettings:
       type: object
       required:
@@ -1076,6 +1176,64 @@ components:
         description:
           type: string
           maxLength: 2000
+    DemandOutcome:
+      type: object
+      required:
+        - segment
+        - preferredClass
+        - boughtEconomy
+        - boughtBusiness
+        - aboveBudget
+        - noOffer
+        - flown
+      properties:
+        segment:
+          $ref: '#/components/schemas/BuyerSegment'
+        preferredClass:
+          $ref: '#/components/schemas/CabinClass'
+        boughtEconomy:
+          type: integer
+          format: int32
+          minimum: 0
+        boughtBusiness:
+          type: integer
+          format: int32
+          minimum: 0
+        aboveBudget:
+          type: integer
+          format: int32
+          minimum: 0
+        noOffer:
+          type: integer
+          format: int32
+          minimum: 0
+        flown:
+          type: integer
+          format: int32
+          minimum: 0
+    DemandProfile:
+      type: object
+      required:
+        - arrivals
+      properties:
+        segment:
+          allOf:
+            - $ref: '#/components/schemas/BuyerSegment'
+          description: Omitted for the full audience.
+        arrivals:
+          type: array
+          items:
+            type: integer
+            format: int32
+          minItems: 3
+          maxItems: 3
+          description: Counts at least 14 days, 3 to less than 14 days, and less than 3 days before departure.
+        economyBudget:
+          type: number
+          format: decimal
+        businessBudget:
+          type: number
+          format: decimal
     ErrorResponse:
       type: object
       required:
@@ -1272,6 +1430,176 @@ components:
         costs:
           $ref: '#/components/schemas/CostsSettings'
       description: Полный набор настроек. PUT заменяет все шесть групп целиком.
+    ReportMetrics:
+      type: object
+      required:
+        - capacity
+        - tickets_sold
+        - voluntary_returns
+        - no_shows
+        - denied_boarding
+        - passengers_flown
+        - load_factor
+        - gross_sales
+        - ticket_refund_amount
+        - compensations
+        - passenger_costs
+      properties:
+        capacity:
+          type: integer
+          format: int32
+        tickets_sold:
+          type: integer
+          format: int32
+        voluntary_returns:
+          type: integer
+          format: int32
+        no_shows:
+          type: integer
+          format: int32
+        denied_boarding:
+          type: integer
+          format: int32
+        passengers_flown:
+          type: integer
+          format: int32
+        load_factor:
+          type: number
+          format: decimal
+        gross_sales:
+          type: number
+          format: decimal
+        ticket_refund_amount:
+          type: number
+          format: decimal
+        voluntary_refund_amount:
+          type: number
+          format: decimal
+        denied_refund_amount:
+          type: number
+          format: decimal
+        compensations:
+          type: number
+          format: decimal
+        passenger_costs:
+          type: number
+          format: decimal
+        avg_ticket_price:
+          type: number
+          format: decimal
+        fixed_flight_cost:
+          type: number
+          format: decimal
+          description: Shared costs and profit are only filled for the flight total.
+        profit:
+          type: number
+          format: decimal
+    ReportPoint:
+      type: object
+      required:
+        - at
+      properties:
+        at:
+          type: string
+          format: date-time
+        value:
+          type: number
+          format: decimal
+          description: Missing when the cabin is unavailable.
+    ReportSeat:
+      type: object
+      required:
+        - seatId
+        - seatNumber
+        - cabinClass
+        - occupied
+      properties:
+        seatId:
+          $ref: '#/components/schemas/uuid'
+        seatNumber:
+          type: string
+        cabinClass:
+          $ref: '#/components/schemas/CabinClass'
+        occupied:
+          type: boolean
+    ReportSummary:
+      type: object
+      required:
+        - total
+      properties:
+        total:
+          $ref: '#/components/schemas/ReportMetrics'
+        economy:
+          $ref: '#/components/schemas/ReportMetrics'
+        business:
+          $ref: '#/components/schemas/ReportMetrics'
+    RunAnalytics:
+      type: object
+      required:
+        - version
+        - demandModel
+        - groups
+        - profiles
+        - cabins
+        - revenue
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 1
+        demandModel:
+          type: string
+          minLength: 1
+          maxLength: 80
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/DemandOutcome'
+          maxItems: 4
+        profiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/DemandProfile'
+          minItems: 3
+          maxItems: 3
+        cabins:
+          type: array
+          items:
+            $ref: '#/components/schemas/CabinHistory'
+          minItems: 1
+          maxItems: 2
+        revenue:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportPoint'
+          maxItems: 20002
+    RunReportResponse:
+      type: object
+      required:
+        - runId
+        - createdAt
+        - summary
+        - settings
+        - seats
+      properties:
+        runId:
+          $ref: '#/components/schemas/uuid'
+        createdAt:
+          type: string
+          format: date-time
+        summary:
+          allOf:
+            - $ref: '#/components/schemas/ReportSummary'
+          description: Final ticket and financial metrics, grouped by total, economy and business.
+        settings:
+          $ref: '#/components/schemas/RunSettingsResponse'
+        seats:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportSeat'
+        analytics:
+          $ref: '#/components/schemas/RunAnalytics'
     RunResponse:
       type: object
       required:

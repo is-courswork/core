@@ -1,5 +1,7 @@
 package ru.itmo.airlines.core.service;
 
+import ru.itmo.airlines.core.api.model.RunAnalytics;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -118,7 +120,7 @@ public class RunLifecycleService {
     }
 
     @Transactional
-    public void finish(UUID runId) {
+    public void finish(UUID runId, RunAnalytics analytics) {
         RunEntity run = runRepository.findByIdForUpdate(runId)
             .orElseThrow(() -> NotFoundException.of("Прогон", runId));
         if (run.getStatus() == RunStatus.FINISHED) {
@@ -131,7 +133,7 @@ public class RunLifecycleService {
             .orElseThrow(() -> new IllegalStateException("У прогона отсутствует рейс"));
         ticketService.closeCheckIn(flight.getId());
         var now = timeProvider.now();
-        runReportService.create(run, now);
+        runReportService.create(run, now, analytics);
         run.setStatus(RunStatus.FINISHED);
         run.setFinishedAt(now);
     }

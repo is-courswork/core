@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import ru.itmo.airlines.core.dao.entity.RunEntity;
 import ru.itmo.airlines.core.dao.repository.RunRepository;
+import ru.itmo.airlines.core.dao.repository.RunSettingsRepository;
 import ru.itmo.airlines.core.dto.CreateRunDto;
 import ru.itmo.airlines.core.dto.RunDto;
 import ru.itmo.airlines.core.dto.UpdateRunDto;
@@ -26,6 +27,29 @@ public class RunService {
     private final RunRepository runRepository;
     private final RunMapper runMapper;
     private final TimeProvider timeProvider;
+    private final RunSettingsRepository settingsRepository;
+
+    @Transactional
+    public RunDto cloneRun(UUID sourceId) {
+        RunEntity source = runRepository.findByIdForUpdate(sourceId)
+                .orElseThrow(() -> NotFoundException.of("Прогон", sourceId));
+        if (!settingsRepository.existsById(sourceId)) {
+            throw new ConflictException("У прогона ещё нет настроек для копирования");
+        }
+        String suffix = " · копия";
+        String name = source.getName();
+        int length = Math.min(name.codePointCount(0, name.length()), 120 - suffix.length());
+        RunEntity copy = new RunEntity();
+        copy.setName(name.substring(0, name.offsetByCodePoints(0, length)) + suffix);
+        copy.setDescription(source.getDescription());
+        copy.setStatus(RunStatus.DRAFT);
+        copy.setCreatedAt(timeProvider.now());
+        copy = runRepository.saveAndFlush(copy);
+        if (settingsRepository.copySettings(sourceId, copy.getId()) != 1) {
+            throw new ConflictException("Настройки исходного прогона недоступны");
+        }
+        return runMapper.toDto(copy);
+    }
 
     @Transactional
     public RunDto create(CreateRunDto dto) {

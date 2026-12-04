@@ -5,6 +5,7 @@ import "./common/types.tsp";
 import "./common/errors.tsp";
 import "./run/run.tsp";
 import "./run/lifecycle.tsp";
+import "./run/report.tsp";
 import "./airport/airport.tsp";
 import "./booking/flight.tsp";
 import "./run/settings.tsp";

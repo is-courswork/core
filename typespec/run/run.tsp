@@ -86,4 +86,13 @@ interface Run {
       }
     | NotFoundError
     | ConflictError;
+
+  /** Copies the source configuration into a new draft in one transaction. */
+  @post
+  @route("/{runId}/clone")
+  @operationId("cloneRun")
+  clone(@path runId: uuid):
+    | { @statusCode _: 201; @body body: RunResponse; }
+    | NotFoundError
+    | ConflictError;
 }

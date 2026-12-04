@@ -2,6 +2,7 @@ import "@typespec/http";
 import "@typespec/openapi";
 import "../common/errors.tsp";
 import "../common/types.tsp";
+import "./report.tsp";
 
 using Http;
 using OpenAPI;
@@ -96,10 +97,11 @@ interface RunLifecycle {
   @post
   @route("/finish")
   @operationId("finishRun")
-  finish(@path runId: uuid):
+  finish(@path runId: uuid, @body analytics?: RunAnalytics):
     | {
         @statusCode _: 204;
       }
+    | BadRequestError
     | NotFoundError
     | ConflictError;
 }
