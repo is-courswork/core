@@ -7,7 +7,9 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -54,6 +56,18 @@ class RunControllerTest {
                         .content("{\"description\":null}"))
                 .andExpect(status().isOk());
         verify(service).update(id, new UpdateRunDto(null, null, true));
+    }
+
+    @Test
+    void cloneCreatesNewDraftAtTheRunSubresource() throws Exception {
+        UUID copy = UUID.randomUUID();
+        when(service.cloneRun(id)).thenReturn(new RunDto(
+                copy, "Копия", null, RunStatus.DRAFT, Instant.now(), null, null));
+
+        mvc.perform(post("/run/{id}/clone", id))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(copy.toString()))
+                .andExpect(jsonPath("$.status").value("DRAFT"));
     }
 
     @Test

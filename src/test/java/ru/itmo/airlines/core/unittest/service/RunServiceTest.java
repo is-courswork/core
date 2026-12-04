@@ -18,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import ru.itmo.airlines.core.dao.entity.RunEntity;
 import ru.itmo.airlines.core.dao.repository.RunRepository;
+import ru.itmo.airlines.core.dao.repository.RunSettingsRepository;
 import ru.itmo.airlines.core.dto.CreateRunDto;
 import ru.itmo.airlines.core.dto.RunDto;
 import ru.itmo.airlines.core.exception.NotFoundException;
@@ -37,11 +38,14 @@ class RunServiceTest {
     @Mock
     private TimeProvider timeProvider;
 
+    @Mock
+    private RunSettingsRepository settingsRepository;
+
     private RunService runService;
 
     @BeforeEach
     void setUp() {
-        runService = new RunService(runRepository, Mappers.getMapper(RunMapper.class), timeProvider);
+        runService = new RunService(runRepository, Mappers.getMapper(RunMapper.class), timeProvider, settingsRepository);
     }
 
     @Test

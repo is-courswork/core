@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RestController;
 import ru.itmo.airlines.core.api.RunLifecycleApi;
 import ru.itmo.airlines.core.api.model.FailRunRequest;
+import ru.itmo.airlines.core.api.model.RunAnalytics;
 import ru.itmo.airlines.core.api.model.StartRunResponse;
 import ru.itmo.airlines.core.service.RunLifecycleService;
 
@@ -42,7 +43,7 @@ public class RunLifecycleController implements RunLifecycleApi {
     }
 
     @Override
-    public void finishRun(UUID runId) {
-        runLifecycleService.finish(runId);
+    public void finishRun(UUID runId, RunAnalytics analytics) {
+        runLifecycleService.finish(runId, analytics);
     }
 }

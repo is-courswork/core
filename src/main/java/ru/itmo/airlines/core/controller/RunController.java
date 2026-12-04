@@ -33,6 +33,11 @@ public class RunController implements RunApi {
     }
 
     @Override
+    public RunResponse cloneRun(UUID runId) {
+        return runMapper.toResponse(runService.cloneRun(runId));
+    }
+
+    @Override
     public List<RunResponse> getAllRuns() {
         return runService.getAll().stream().map(runMapper::toResponse).toList();
     }
