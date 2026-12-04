@@ -178,6 +178,8 @@ jobs:
           scp -o BatchMode=yes release.tar.gz "$DEPLOY_USER@$DEPLOY_HOST:/opt/airlines/incoming/$COMMIT.tar.gz"
           ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" \
             bash -s -- "$CORE_IMAGE" "$COMMIT" "$RUN_URL" < deploy/deploy.sh
+          deployed_release=$(ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" readlink -f /opt/airlines/current)
+          test "$deployed_release" = "/opt/airlines/releases/$COMMIT"
       - name: Verify public routes
         run: |
           for path in /api/core/actuator/health /info /swagger/ /openapi/core.yaml /postgres/; do
