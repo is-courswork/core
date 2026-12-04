@@ -5,7 +5,8 @@
 }
 
 airlines.arhr.tech {
-    encode zstd gzip
+    @compress not path /api/simulation/*
+    encode @compress zstd gzip
     header {
         X-Content-Type-Options nosniff
         Referrer-Policy strict-origin-when-cross-origin
@@ -17,6 +18,11 @@ airlines.arhr.tech {
 
     handle /api/core/* {
         reverse_proxy core:8080
+    }
+    handle /api/simulation/* {
+        reverse_proxy simulation:8000 {
+            flush_interval -1
+        }
     }
     handle /api/* {
         respond "Unknown API service" 404
