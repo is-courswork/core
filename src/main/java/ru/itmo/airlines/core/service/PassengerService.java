@@ -36,8 +36,8 @@ public class PassengerService {
         if (dto.fullName() == null || dto.fullName().isBlank() || dto.fullName().length() > 160) {
             throw new BadRequestException("Имя пассажира должно содержать от 1 до 160 символов " + "и не состоять только из пробелов");
         }
-        RunEntity run = runRepository
-            .findById(dto.runId()).orElseThrow(() -> NotFoundException.of("Прогон", dto.runId()));
+        RunEntity run = runRepository.findByIdForUpdate(dto.runId())
+            .orElseThrow(() -> NotFoundException.of("Прогон", dto.runId()));
         AccountEntity account = new AccountEntity();
         account.setRun(run);
         account.setOwnerType(AccountOwnerType.PASSENGER);

@@ -71,15 +71,11 @@ interface Ticket {
       }
     | BadRequestError
     | NotFoundError
-    | ConflictError
-    | NotImplementedError;
+    | ConflictError;
 
   @get
   @operationId("getTicket")
-  get(@path ticketId: uuid):
-    | TicketResponse
-    | NotFoundError
-    | NotImplementedError;
+  get(@path ticketId: uuid): TicketResponse | NotFoundError;
 
   /** Возврат билета: цена переводится со счёта авиакомпании на счёт пассажира, билет переходит в REFUNDED. */
   @post
@@ -90,8 +86,7 @@ interface Ticket {
         @statusCode _: 204;
       }
     | NotFoundError
-    | ConflictError
-    | NotImplementedError;
+    | ConflictError;
 
   /**
    * Регистрация на рейс. Если в классе билета есть свободное место — оно назначается, билет переходит в CHECKED_IN.
@@ -103,7 +98,7 @@ interface Ticket {
   @operationId("checkInTicket")
   checkIn(@path ticketId: uuid):
     | CheckInResponse
-    | NotImplementedError
+    | BadRequestError
     | NotFoundError
     | ConflictError;
 }

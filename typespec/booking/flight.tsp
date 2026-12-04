@@ -80,10 +80,9 @@ interface Flight {
       }
     | BadRequestError
     | NotFoundError
-    | ConflictError
-    | NotImplementedError;
+    | ConflictError;
 
-  /** Создаёт рейс прогона. Места и счёт авиакомпании создаются автоматически. */
+  /** Создаёт рейс черновика прогона. Места и счёт авиакомпании создаются автоматически. */
   @post
   @operationId("createFlight")
   create(@body request: CreateFlightRequest):
@@ -112,7 +111,7 @@ interface Flight {
     @path flightId: uuid,
     @query cabinClass?: CabinClass,
     @query status?: TicketStatus,
-  ): TicketResponse[] | NotFoundError | NotImplementedError;
+  ): TicketResponse[] | NotFoundError;
 
   /** Закрывает регистрацию: все билеты рейса в статусе PURCHASED переходят в NO_SHOW, деньги не возвращаются. */
   @post
@@ -123,6 +122,5 @@ interface Flight {
         @statusCode _: 204;
       }
     | NotFoundError
-    | ConflictError
-    | NotImplementedError;
+    | ConflictError;
 }

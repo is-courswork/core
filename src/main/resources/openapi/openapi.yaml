@@ -85,7 +85,7 @@ paths:
   /flight:
     post:
       operationId: createFlight
-      description: Создаёт рейс прогона. Места и счёт авиакомпании создаются автоматически.
+      description: Создаёт рейс черновика прогона. Места и счёт авиакомпании создаются автоматически.
       parameters: []
       responses:
         '201':
@@ -163,12 +163,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - Flight
   /flight/{flightId}/purchase:
@@ -207,12 +201,6 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
           content:
             application/json:
               schema:
@@ -293,12 +281,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - Flight
   /passenger:
@@ -321,12 +303,6 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: The server cannot find the requested resource.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
           content:
             application/json:
               schema:
@@ -357,12 +333,6 @@ paths:
                 $ref: '#/components/schemas/PassengerResponse'
         '404':
           description: The server cannot find the requested resource.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
           content:
             application/json:
               schema:
@@ -530,12 +500,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - RunLifecycle
   /run/{runId}/fail:
@@ -574,12 +538,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - RunLifecycle
       requestBody:
@@ -591,7 +549,7 @@ paths:
   /run/{runId}/finish:
     post:
       operationId: finishRun
-      description: Атомарно фиксирует отчёт и FINISHED при вылете. Повтор для FINISHED подтверждает то же завершение.
+      description: Закрывает регистрацию, сохраняет итоговый отчёт и переводит RUNNING в FINISHED одной транзакцией. Повтор для FINISHED подтверждает то же завершение.
       parameters:
         - name: runId
           in: path
@@ -609,12 +567,6 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
           content:
             application/json:
               schema:
@@ -657,12 +609,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - RunLifecycle
   /run/{runId}/resume:
@@ -697,12 +643,6 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
           content:
             application/json:
               schema:
@@ -855,12 +795,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - Ticket
       requestBody:
@@ -891,12 +825,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
       tags:
         - Ticket
   /ticket/{ticketId}/check-in:
@@ -919,6 +847,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/CheckInResponse'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '404':
           description: The server cannot find the requested resource.
           content:
@@ -927,12 +861,6 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
           content:
             application/json:
               schema:
@@ -960,12 +888,6 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: Действие недопустимо в текущем состоянии объекта, например возврат уже возвращённого билета.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-        '501':
-          description: Операция объявлена в контракте и ожидает реализации.
           content:
             application/json:
               schema:
@@ -1251,6 +1173,14 @@ components:
           $ref: '#/components/schemas/iataCode'
         seats:
           $ref: '#/components/schemas/SeatsSettings'
+    NotImplementedError:
+      type: object
+      required:
+        - body
+      properties:
+        body:
+          $ref: '#/components/schemas/ErrorResponse'
+      description: Операция объявлена в контракте и ожидает реализации.
     OverbookingSettings:
       type: object
       properties:

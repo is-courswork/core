@@ -17,6 +17,7 @@ public interface FlightMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "run", ignore = true)
+    @Mapping(target = "checkInClosed", ignore = true)
     FlightEntity toEntity(CreateFlightDto dto);
 
     @Mapping(target = "runId", source = "entity.run.id")

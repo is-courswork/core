@@ -37,13 +37,9 @@ interface Passenger {
         @body body: PassengerResponse;
       }
     | BadRequestError
-    | NotFoundError
-    | NotImplementedError;
+    | NotFoundError;
 
   @get
   @operationId("getPassenger")
-  get(@path passengerId: uuid):
-    | PassengerResponse
-    | NotFoundError
-    | NotImplementedError;
+  get(@path passengerId: uuid): PassengerResponse | NotFoundError;
 }

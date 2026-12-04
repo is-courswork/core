@@ -48,7 +48,8 @@ public class RunService {
 
     @Transactional
     public RunDto update(UUID id, UpdateRunDto dto) {
-        RunEntity entity = findEntity(id);
+        RunEntity entity = runRepository.findByIdForUpdate(id)
+            .orElseThrow(() -> NotFoundException.of("Прогон", id));
         if (dto.name() != null) {
             entity.setName(dto.name());
         }

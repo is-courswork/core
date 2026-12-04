@@ -3,6 +3,7 @@ package ru.itmo.airlines.core.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import ru.itmo.airlines.core.api.model.CabinClass;
 import ru.itmo.airlines.core.dao.entity.AccountEntity;
 import ru.itmo.airlines.core.dao.entity.FlightEntity;
 import ru.itmo.airlines.core.dao.entity.RunEntity;
@@ -13,16 +14,16 @@ import ru.itmo.airlines.core.dao.repository.RunRepository;
 import ru.itmo.airlines.core.dao.repository.SeatRepository;
 import ru.itmo.airlines.core.dto.CreateFlightDto;
 import ru.itmo.airlines.core.dto.FlightDto;
+import ru.itmo.airlines.core.dto.SeatDto;
 import ru.itmo.airlines.core.exception.BadRequestException;
 import ru.itmo.airlines.core.exception.NotFoundException;
 import ru.itmo.airlines.core.mapper.FlightMapper;
-import ru.itmo.airlines.core.model.AccountOwnerType;
-import ru.itmo.airlines.core.api.model.CabinClass;
-import java.util.List;
-import ru.itmo.airlines.core.dto.SeatDto;
 import ru.itmo.airlines.core.mapper.SeatMapper;
+import ru.itmo.airlines.core.model.AccountOwnerType;
+import ru.itmo.airlines.core.model.RunStatus;
 
 import java.math.BigDecimal;
+import java.util.List;
 import java.util.UUID;
 
 @Service
@@ -41,11 +42,14 @@ public class FlightService {
             throw new BadRequestException("Количество мест не может быть отрицательным");
         }
 
-        RunEntity run = runRepository.findByIdForUpdate(dto.runId())
-                .orElseThrow(() -> NotFoundException.of("Прогон", dto.runId()));
+        RunEntity run = runRepository.findByIdForUpdate(dto.runId()).orElseThrow(() -> NotFoundException.of("Прогон", dto.runId()));
 
         if (flightRepository.existsByRun_Id(run.getId())) {
             throw new BadRequestException("У прогона " + run.getId() + " уже есть рейс");
+        }
+
+        if (run.getStatus() != RunStatus.DRAFT) {
+            throw new BadRequestException("Создать рейс можно только для черновика прогона");
         }
 
         FlightEntity flight = flightMapper.toEntity(dto);
@@ -70,8 +74,7 @@ public class FlightService {
             .orElseThrow(() -> NotFoundException.of("Рейс", flightId));
         UUID runId = flightEntity.getRun().getId();
         AccountEntity account = accountRepository.findByRun_IdAndOwnerType(runId, AccountOwnerType.AIRLINE)
-            .orElseThrow(() -> new IllegalStateException(
-                    "Для рейса " + flightId + " отсутствует счёт авиакомпании"));
+            .orElseThrow(() -> new IllegalStateException("Для рейса " + flightId + " отсутствует счёт авиакомпании"));
         return flightMapper.toDto(flightEntity, account.getId());
     }
 
@@ -96,13 +99,9 @@ public class FlightService {
         if (cabinClass == null) {
             seats = seatRepository.findByFlight_Id(flightId);
         } else {
-            seats = seatRepository.findByFlight_IdAndCabinClass(
-                flightId, cabinClass
-            );
+            seats = seatRepository.findByFlight_IdAndCabinClass(flightId, cabinClass);
         }
 
-        return seats.stream()
-            .map(seatMapper::toDto)
-            .toList();
+        return seats.stream().map(seatMapper::toDto).toList();
     }
 }

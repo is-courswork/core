@@ -21,35 +21,18 @@ public class RunSettingsController {
     private final RunSettingsService settingsService;
     private final RunSettingsMapper settingsMapper;
 
-    @GetMapping(
-        value = RunSettingsApi.PATH_GET_RUN_SETTINGS,
-        produces = MediaType.APPLICATION_JSON_VALUE
-    )
-    public RunSettingsResponse getRunSettings(
-        @PathVariable("runId") UUID runId
-    ) {
+    @GetMapping(value = RunSettingsApi.PATH_GET_RUN_SETTINGS, produces = MediaType.APPLICATION_JSON_VALUE)
+    public RunSettingsResponse getRunSettings(@PathVariable("runId") UUID runId) {
         return settingsMapper.toResponse(settingsService.get(runId));
     }
 
-    @PutMapping(
-        value = RunSettingsApi.PATH_PUT_RUN_SETTINGS,
+    @PutMapping(value = RunSettingsApi.PATH_PUT_RUN_SETTINGS,
         consumes = MediaType.APPLICATION_JSON_VALUE,
-        produces = MediaType.APPLICATION_JSON_VALUE
-    )
-    public ResponseEntity<RunSettingsResponse> putRunSettings(
-        @PathVariable("runId") UUID runId,
-        @Valid @RequestBody PutRunSettingsRequest request
-    ) {
-        var result = settingsService.put(
-            runId,
-            settingsMapper.toDto(request)
-        );
-
-        HttpStatus status = result.created()
-            ? HttpStatus.CREATED
-            : HttpStatus.OK;
-
-        return ResponseEntity.status(status)
-            .body(settingsMapper.toResponse(result.settings()));
+        produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<RunSettingsResponse>
+    putRunSettings(@PathVariable("runId") UUID runId, @Valid @RequestBody PutRunSettingsRequest request) {
+        var result = settingsService.put(runId, settingsMapper.toDto(request));
+        HttpStatus status = result.created() ? HttpStatus.CREATED : HttpStatus.OK;
+        return ResponseEntity.status(status).body(settingsMapper.toResponse(result.settings()));
     }
 }
